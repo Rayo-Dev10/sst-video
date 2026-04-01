@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Video Expositivo: Gestión Integral SST y Ambiental</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap');
+
+        :root { --bg-current: #0f172a; --highlight: #2E7D32; --ui-safe-bottom: 132px; --ui-top-gap: 100px; }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            overflow: hidden;
+            background-color: var(--bg-current);
+            color: #ffffff;
+            transition: background-color 1s ease;
+            height: 100vh;
+            perspective: 2000px;
+        }
+
+        /* Transición de tema */
+        #topic-transition {
+            position: fixed;
+            inset: 0;
+            z-index: 9000;
+            background: #ffffff;
+            transform: translateY(100%);
+            transition: transform 0.8s cubic-bezier(0.8, 0, 0.2, 1);
+        }
+
+        .video-progress-container {
+            position: fixed;
+            bottom: 70px;
+            left: 0;
+            width: 100%;
+            height: 8px;
+            background: rgba(255,255,255,0.1);
+            z-index: 7000;
+            cursor: pointer;
+        }
+
+        .progress-marker {
+            position: absolute;
+            top: -5px;
+            width: 10px;
+            height: 10px;
+            background: #ff4444;
+            border-radius: 50%;
+            cursor: pointer;
+            z-index: 7001;
+            transition: transform 0.2s ease;
+        }
+
+        .progress-marker:hover {
+            transform: scale(1.2);
+        }
+
+        #video-progress-fill {
+            height: 100%;
+            background: var(--highlight);
+            width: 0%;
+            transition: width 0.3s linear;
+        }
+
+        #media-controls {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 58px;
+            z-index: 5000;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+            background: rgba(15,23,42,0.92);
+            border-top: 1px solid rgba(255,255,255,0.2);
+            padding: 0 1rem;
+            backdrop-filter: blur(8px);
+        }
+
+        #media-controls .control-left,
+        #media-controls .control-center,
+        #media-controls .control-right {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        #media-timer {
+            color: #fff;
+            font-size: 0.9rem;
+            font-weight: 700;
+            min-width: 100px;
+            text-align: center;
+            padding: 0.1rem 0.55rem;
+            border-radius: 0.45rem;
+            background: rgba(0,0,0,0.4);
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+
+        #media-controls button {
+            background: rgba(255,255,255,0.08);
+            color: #fff;
+            border: none;
+            padding: 0.5rem 0.8rem;
+            border-radius: 999px;
+            cursor: pointer;
+            font-weight: 800;
+            font-size: 1rem;
+            transition: all 0.2s ease;
+            min-width: 42px;
+            min-height: 42px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #media-controls button:hover {
+            background: rgba(255,255,255,0.22);
+            transform: translateY(-1px);
+        }
+
+        #media-controls button {
+            background: rgba(255,255,255,0.09);
+            color: #fff;
+            border: 1px solid rgba(255,255,255,0.3);
+            padding: 0.55rem 0.9rem;
+            border-radius: 999px;
+            cursor: pointer;
+            font-weight: 800;
+            font-size: 0.9rem;
+            transition: all 0.2s ease;
+        }
+
+        #media-controls button:hover {
+            background: rgba(255,255,255,0.18);
+            transform: translateY(-1px);
+        }
+
+        #media-status {
+            color: #a7f3d0;
+            font-weight: 700;
+            font-size: 0.8rem;
+            letter-spacing: 0.02em;
+            background: rgba(0,0,0,0.35);
+            padding: 0.2rem 0.5rem;
+            border-radius: 0.4rem;
+        }
+
+        .content-frame {
+            height: 100vh;
+            display: flex;
+            padding: 3rem;
+            box-sizing: border-box;
+            position: relative;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Foto con Flip Drástico */
+        .photo-container {
+            perspective: 1500px;
+            position: relative;
+            transition: all 0.6s ease;
+        }
+
+        .image-wrapper {
+            transition: transform 0.9s cubic-bezier(0.34, 1.56, 0.64, 1);
+            transform-style: preserve-3d;
+            box-shadow: 0 50px 100px -20px rgba(0, 0, 0, 0.9);
+            border: 15px solid #ffffff;
+            background: #000;
+            overflow: hidden;
+        }
+
+        .image-wrapper img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        /* Contador 1-14 */
+        #recommendation-counter {
+            position: fixed;
+            bottom: 82px;
+            left: 2.5rem;
+            font-size: 7rem;
+            font-weight: 900;
+            opacity: 0;
+            z-index: 6000;
+            line-height: 1;
+            transition: opacity 0.5s ease, transform 0.5s ease;
+            color: #fff;
+            text-shadow: 0 0 18px rgba(0,0,0,0.8), 0 2px 10px rgba(0,0,0,0.5);
+            mix-blend-mode: normal;
+        }
+
+        .tab-content { display: none; width: 100%; height: 100%; flex-direction: column; justify-content: center; box-sizing: border-box; }
+        .tab-content.active { display: flex; }
+
+        #step-main {
+            justify-content: flex-start;
+            padding-top: var(--ui-top-gap);
+            padding-bottom: var(--ui-safe-bottom);
+        }
+
+        #step-main #main-container {
+            height: calc(100% - var(--ui-safe-bottom) - var(--ui-top-gap)) !important;
+        }
+
+        #dynamic-photo-container {
+            max-height: calc(100vh - var(--ui-safe-bottom) - var(--ui-top-gap) - 24px);
+            margin-bottom: 0.5rem;
+        }
+
+        @media (max-height: 820px) {
+            :root { --ui-safe-bottom: 146px; }
+        }
+
+        #pause-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.9);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 8000;
+            backdrop-filter: blur(15px);
+        }
+
+        .improvement-card { 
+            transition: all 0.5s ease; 
+            border-left: 6px solid transparent; 
+            padding: 1.25rem;
+            background: rgba(255,255,255,0.02);
+            border-radius: 0 15px 15px 0;
+        }
+        .improvement-active { 
+            background: rgba(255,255,255,0.08); 
+            border-left-color: var(--highlight); 
+            transform: translateX(25px);
+            opacity: 1 !important;
+        }
+
+        .academic-info { font-size: 0.75rem; color: #64748b; font-weight: 800; letter-spacing: 0.15em; line-height: 1.5; }
+        .layout-rotate { flex-direction: row-reverse !important; }
+
+        .btn-start {
+            background: #2E7D32;
+            padding: 5px 20px;
+            border-radius: 99px;
+            font-weight: 900;
+            font-size: 1.7rem;
+            box-shadow: 0 20px 40px -10px rgba(46, 125, 50, 0.4);
+            transition: all 0.3s;
+            cursor: pointer;
+            width: fit-content;
+            display: inline-block;
+            margin: 0 auto 80px auto;
+        }
+        .btn-start:hover { transform: scale(1.05) translateY(-5px); background: #1b5e20; }
+    </style>
+</head>
+<body class="antialiased">
+
+    <!-- Melodía de fondo con Ducking -->
+    <audio id="bg-music" loop preload="auto">
+        <source src="assets/sounds/bg-music.mp3" type="audio/mpeg">
+    </audio>
+
+    <!-- Efectos de sonido rápidos (Sub-1s) -->
+    <audio id="shutter-1" preload="auto"><source src="assets/sounds/shutter-1.mp3" type="audio/mpeg"></audio>
+    <audio id="shutter-2" preload="auto"><source src="assets/sounds/shutter-2.mp3" type="audio/mpeg"></audio>
+    <audio id="shutter-3" preload="auto"><source src="assets/sounds/shutter-3.mp3" type="audio/mpeg"></audio>
+    <audio id="shutter-4" preload="auto"><source src="assets/sounds/shutter-4.mp3" type="audio/mpeg"></audio>
+    <audio id="shutter-5" preload="auto"><source src="assets/sounds/shutter-5.mp3" type="audio/mpeg"></audio>
+
+    <div id="topic-transition"></div>
+
+    <div class="video-progress-container">
+        <div id="video-progress-fill"></div>
+    </div>
+
+    <div id="pause-overlay">
+        <div class="text-center">
+            <h2 class="text-7xl font-black mb-6">VIDEO PAUSADO</h2>
+            <p class="text-slate-400 text-2xl tracking-widest uppercase font-bold">Pulsa Espacio para reanudar</p>
+        </div>
+    </div>
+
+    <div id="recommendation-counter">00</div>
+
+    <main id="app-container" class="w-full h-full">
+
+        <!-- PORTADA ACADÉMICA -->
+        <section id="step-intro" class="tab-content active h-screen text-center px-6">
+            <div class="academic-info mb-6 uppercase space-y-1">
+                <p>ANÁLISIS Y DESARROLLO DE SOFTWARE. (3134559)</p>
+                <p>RAYO PALATIANOS | FASE 3 EJECUCIÓN</p>
+                <p>Actividad de Proyecto 7 | Guía de aprendizaje 08</p>
+                <p>GA8-220601501-AA4-EV01</p>
+            </div>
+            <div class="photo-container mb-10" style="width: 58vw; height: 38vh;">
+                <div class="image-wrapper w-full h-full">
+                    <img src="assets/img/cover-office.jpg" alt="[Setup de oficina residencial]">
+                </div>
+            </div>
+            <h1 class="text-6xl font-black mb-8 uppercase tracking-tighter leading-tight">Oportunidades de Mejora:<br><span class="text-[#2E7D32]">Diagnóstico SST y Ambiente</span></h1>
+            <button onclick="startVideoTour()" id="start-btn" class="btn-start">INICIAR VIDEO</button>
+        </section>
+
+        <!-- DINÁMICO: TEMA Y RECOMENDACIONES -->
+        <section id="step-main" class="tab-content h-screen">
+            <div id="main-container" class="flex flex-row gap-20 w-full max-w-7xl items-center h-full px-16 mx-auto transition-all duration-1000">
+                <div class="w-1/2 space-y-10" id="text-side">
+                    <h2 id="section-title" class="text-6xl font-black uppercase text-[#2E7D32] italic tracking-tight"></h2>
+                    <div id="items-list" class="space-y-6"></div>
+                </div>
+                <div class="w-1/2 flex justify-center items-center">
+                    <div class="photo-container" id="dynamic-photo-container">
+                        <div class="image-wrapper" id="img-flip-wrapper">
+                            <img id="dynamic-img" src="" alt="[Evidencia del diagnóstico]">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- FINAL REFLEXIVO -->
+        <section id="step-end" class="tab-content h-screen text-center px-6">
+            <div class="max-w-5xl">
+                <h2 class="text-8xl font-black mb-12 leading-none tracking-tighter uppercase">Cultura y Futuro</h2>
+                <p class="text-3xl text-slate-400 mb-20 font-light leading-relaxed max-w-4xl mx-auto">
+                    La sustentabilidad no es una meta externa, sino un proceso de decisiones diarias aplicadas al contexto habitacional para garantizar la integridad profesional.
+                </p>
+                <div id="final-question" class="text-6xl font-black text-green-500 mb-24 italic">
+                    ¿Y tú... ya estás tomando las decisiones que cuidan de tu salud?
+                </div>
+                <button onclick="restartVideo()" class="bg-white text-black px-16 py-5 rounded-full font-black text-2xl hover:bg-green-600 hover:text-white transition-all shadow-2xl">
+                    REINICIAR RECORRIDO
+                </button>
+            </div>
+        </section>
+
+    </main>
+
+    <div id="media-controls">
+        <div class="control-left">
+            <span id="media-timer">00:00</span>
+        </div>
+        <div class="control-center">
+            <button id="btn-play-pause" onclick="togglePause()" aria-label="Pausa/Reproducir">⏯</button>
+            <button id="btn-stop" onclick="stopVideoTour()" aria-label="Detener">⏹</button>
+            <button id="btn-restart" onclick="restartVideo()" aria-label="Reiniciar">🔁</button>
+        </div>
+        <div class="control-right">
+            <span id="media-status">En espera</span>
+        </div>
+    </div>
+
+   <script>
+    const topics = [
+        {
+            name: "Ergonomía del Puesto",
+            items: [
+                {
+                    id: 1,
+                    text: "Ajuste técnico de altura del monitor.",
+                    img: "assets/img/item-01.jpg",
+                    narr: "La primera oportunidad de mejora consiste en ajustar técnicamente la altura del monitor. En un puesto de estudio o trabajo en casa, la parte superior de la pantalla debe quedar aproximadamente a la altura de los ojos. Esta medida reduce la flexión constante del cuello, previene fatiga visual y disminuye el riesgo de molestias cervicales asociadas al trabajo prolongado frente al computador."
+                },
+                {
+                    id: 2,
+                    text: "Uso de silla ergonómica con soporte lumbar.",
+                    img: "assets/img/item-02.jpg",
+                    narr: "La segunda mejora es el uso de una silla ergonómica con soporte lumbar. Permanecer varias horas sentado sin apoyo adecuado altera la postura natural de la columna y aumenta el riesgo de dolor lumbar. Por esta razón, se recomienda utilizar una silla ajustable que favorezca una posición estable, cómoda y segura durante la jornada académica o laboral."
+                },
+                {
+                    id: 3,
+                    text: "Ubicación correcta de teclado y mouse.",
+                    img: "assets/img/item-03.jpg",
+                    narr: "La tercera mejora es ubicar correctamente el teclado y el mouse. Ambos elementos deben permitir que los antebrazos permanezcan cercanos al cuerpo y que las muñecas se mantengan en posición neutra. Esta acción reduce la sobrecarga repetitiva en manos y hombros, y contribuye a prevenir trastornos musculoesqueléticos derivados de la digitación continua."
+                },
+                {
+                    id: 4,
+                    text: "Implementación de pausas activas bi-horarias.",
+                    img: "assets/img/item-04.jpg",
+                    narr: "La cuarta mejora es implementar pausas activas cada dos horas. En el contexto residencial, esta acción debe asumirse como una medida planificada de autocuidado y no como una pausa ocasional. Realizar estiramientos breves, cambiar de postura y activar la circulación ayuda a disminuir la rigidez muscular, mejora la concentración y reduce los efectos del sedentarismo."
+                }
+            ]
+        },
+        {
+            name: "Riesgos Locativos y Eléctricos",
+            items: [
+                {
+                    id: 5,
+                    text: "Canalización segura del cableado.",
+                    img: "assets/img/item-05.jpg",
+                    narr: "La quinta oportunidad de mejora es la canalización segura del cableado. En muchos espacios de trabajo en casa, los cables quedan expuestos en zonas de tránsito, lo que incrementa el riesgo de tropiezos, caídas y contacto accidental con conexiones eléctricas. Organizar el cableado mediante canaletas o sujetadores mejora el orden y fortalece la seguridad del entorno."
+                },
+                {
+                    id: 6,
+                    text: "Inspección periódica de multitomas y enchufes.",
+                    img: "assets/img/item-06.jpg",
+                    narr: "La sexta mejora consiste en inspeccionar periódicamente las multitomas y los enchufes. Una conexión deteriorada, recalentada o sobrecargada puede generar cortocircuitos e incluso incendios. Por ello, es indispensable revisar el estado físico de los puntos de conexión y evitar improvisaciones eléctricas en el puesto de estudio o de trabajo."
+                },
+                {
+                    id: 7,
+                    text: "Mantenimiento del área libre de obstáculos.",
+                    img: "assets/img/item-07.jpg",
+                    narr: "La séptima mejora es mantener el área de trabajo libre de obstáculos. Cajas, objetos sueltos, cables en el piso o mobiliario mal distribuido aumentan el riesgo locativo. Un espacio despejado facilita la movilidad, permite responder mejor ante una emergencia y disminuye la probabilidad de incidentes doméstico laborales."
+                },
+                {
+                    id: 8,
+                    text: "Disponibilidad de ruta de evacuación despejada.",
+                    img: "assets/img/item-08.jpg",
+                    narr: "La octava mejora es asegurar una ruta de evacuación despejada dentro de la residencia. Aunque el trabajo se realice en casa, debe existir una salida libre de barreras en caso de cortocircuito, humo o cualquier evento súbito. Esta medida demuestra que la seguridad y salud en el trabajo también se aplica en escenarios no empresariales."
+                }
+            ]
+        },
+        {
+            name: "Condiciones Ambientales de Trabajo",
+            items: [
+                {
+                    id: 9,
+                    text: "Mejora de iluminación natural y artificial.",
+                    img: "assets/img/item-09.jpg",
+                    narr: "La novena oportunidad de mejora es optimizar la iluminación del puesto. Un espacio demasiado oscuro obliga a forzar la vista, mientras que un exceso de brillo genera reflejos y fatiga ocular. Lo adecuado es combinar luz natural con iluminación artificial uniforme, evitando contrastes que afecten el desempeño visual durante el trabajo frente a pantalla."
+                },
+                {
+                    id: 10,
+                    text: "Control de reflejos y brillo en pantalla.",
+                    img: "assets/img/item-10.jpg",
+                    narr: "La décima mejora es controlar los reflejos y el brillo de la pantalla. Cuando el monitor recibe luz directa de ventanas o lámparas, se incrementa la exigencia visual y disminuye la calidad de lectura. Ajustar el brillo, reubicar el equipo o emplear cortinas permite reducir este riesgo físico asociado a la exposición continua."
+                },
+                {
+                    id: 11,
+                    text: "Reducción del ruido en el entorno.",
+                    img: "assets/img/item-11.jpg",
+                    narr: "La undécima mejora es reducir el ruido en el entorno. Un espacio con televisión, conversaciones permanentes o tránsito constante afecta la concentración, incrementa la tensión y puede convertirse en un factor de riesgo psicosocial. Controlar el ruido fortalece el bienestar mental y mejora la calidad del trabajo realizado desde casa."
+                },
+                {
+                    id: 12,
+                    text: "Ventilación adecuada del puesto residencial.",
+                    img: "assets/img/item-12.jpg",
+                    narr: "La duodécima oportunidad de mejora es garantizar ventilación adecuada en el puesto residencial. Trabajar en espacios cerrados y con poca circulación de aire favorece la incomodidad térmica, la somnolencia y la disminución del rendimiento. Mantener ventilación natural o mecánica mejora el confort y la permanencia segura en el lugar."
+                }
+            ]
+        },
+        {
+            name: "Seguimiento y Autocuidado",
+            items: [
+                {
+                    id: 13,
+                    text: "Lista semanal de verificación SST.",
+                    img: "assets/img/item-13.jpg",
+                    narr: "La decimotercera mejora es implementar una lista semanal de verificación en seguridad y salud en el trabajo. Revisar postura, orden del cableado, iluminación, estado de enchufes y condiciones del puesto permite monitorear los riesgos y corregir desviaciones a tiempo. Sin seguimiento, las mejoras pierden continuidad y se vuelven temporales."
+                },
+                {
+                    id: 14,
+                    text: "Acuerdos de autocuidado con el hogar.",
+                    img: "assets/img/item-14.jpg",
+                    narr: "La decimocuarta mejora consiste en establecer acuerdos de autocuidado con los integrantes del hogar. La seguridad en casa no depende de una sola persona; requiere coordinación, respeto por el espacio de trabajo y compromiso con hábitos seguros. De esta forma, la cultura preventiva se convierte en una práctica compartida y sostenible."
+                }
+            ]
+        }
+    ];
+
+
+        const palettes = [
+            { bg: '#0f172a', text: '#f8fafc', high: '#2E7D32' },
+            { bg: '#1e293b', text: '#f1f5f9', high: '#4ade80' },
+            { bg: '#020617', text: '#ffffff', high: '#10b981' },
+            { bg: '#111827', text: '#f9fafb', high: '#34d399' }
+        ];
+
+        const flipDimensions = [[1,0,0], [0,1,0], [0,0,1], [1,1,0], [1,0,1], [0,1,1], [1,1,1], [-1,1,0]];
+
+        const totalDuration = 370; // 6:10 en segundos
+        const itemTimes = [];
+        let time = 0;
+        for (let i = 0; i < 14; i++) {
+            itemTimes.push(time);
+            time += Math.floor(370 / 14); // ~26 segundos por item
+        }
+
+        let currentTopicIdx = 0;
+        let currentItemIdx = -1;
+        let totalRecs = 0;
+        let isPaused = false;
+        let tonesCount = 0;
+        let colorIdx = 0;
+        let bgmStarted = false;
+
+        let elapsedSeconds = 0;
+        let timerInterval = null;
+        let nextStepTimeout = null;
+        let narrationToken = 0;
+
+        function clearNextStepTimeout() {
+            if (nextStepTimeout) {
+                clearTimeout(nextStepTimeout);
+                nextStepTimeout = null;
+            }
+        }
+
+        function setStatus(text) {
+            const status = document.getElementById('media-status');
+            if (status) status.innerText = text;
+        }
+
+        function startChronometer() {
+            if (timerInterval) return;
+            timerInterval = setInterval(() => {
+                if (!isPaused) {
+                    elapsedSeconds += 1;
+                    if (elapsedSeconds >= totalDuration) {
+                        showEnd();
+                        return;
+                    }
+                    updateProgress();
+                }
+            }, 1000);
+        }
+
+        function stopChronometer() {
+            if (timerInterval) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+            }
+        }
+
+        function setPlayPauseLabel() {
+            const btn = document.getElementById('btn-play-pause');
+            if (!btn) return;
+            btn.innerText = isPaused ? '▶' : '⏸';
+        }
+
+        function startVideoTour() {
+            const doc = document.documentElement;
+            if (doc.requestFullscreen) doc.requestFullscreen();
+            document.getElementById('start-btn').style.display = 'none';
+            
+            const music = document.getElementById('bg-music');
+            music.volume = 0.25;
+            music.play();
+            bgmStarted = true;
+            isPaused = false;
+            elapsedSeconds = 0;
+            setStatus('Reproduciendo');
+            setPlayPauseLabel();
+            startChronometer();
+
+            nextStep();
+        }
+
+        function restartVideo() {
+            currentTopicIdx = 0;
+            currentItemIdx = -1;
+            totalRecs = 0;
+            elapsedSeconds = 0;
+            isPaused = false;
+            narrationToken++;
+            clearNextStepTimeout();
+            speechSynthesis.cancel();
+            stopChronometer();
+
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+            document.getElementById('pause-overlay').style.display = 'none';
+            document.getElementById('start-btn').style.display = 'none';
+            document.getElementById('recommendation-counter').style.opacity = '0';
+
+            const music = document.getElementById('bg-music');
+            music.currentTime = 0;
+            music.volume = 0.25;
+            music.play();
+            bgmStarted = true;
+
+            updateProgress();
+            setStatus('Reproduciendo');
+            setPlayPauseLabel();
+            startChronometer();
+            nextStep();
+        }
+
+        function nextStep() {
+            if (isPaused) return;
+            currentItemIdx++;
+
+            if (currentItemIdx >= topics[currentTopicIdx].items.length) {
+                currentTopicIdx++;
+                currentItemIdx = 0;
+                if (currentTopicIdx >= topics.length) { showEnd(); return; }
+                runFullTransition();
+                return;
+            }
+            updateUI();
+        }
+
+        function runFullTransition() {
+            const trans = document.getElementById('topic-transition');
+            trans.style.transform = 'translateY(0%)';
+            setTimeout(() => {
+                colorIdx = (colorIdx + 1) % palettes.length;
+                updateColors();
+                updateUI();
+                trans.style.transform = 'translateY(-100%)';
+                setTimeout(() => {
+                    trans.style.transition = 'none';
+                    trans.style.transform = 'translateY(100%)';
+                    setTimeout(() => { trans.style.transition = 'transform 0.8s cubic-bezier(0.8, 0, 0.2, 1)'; }, 50);
+                }, 800);
+            }, 800);
+        }
+
+        function updateUI() {
+            const topic = topics[currentTopicIdx];
+            const item = topic.items[currentItemIdx];
+
+            // Cálculo dinámico del contador para evitar que se atasque
+            let calculatedRec = 0;
+            for(let i=0; i < currentTopicIdx; i++) calculatedRec += topics[i].items.length;
+            calculatedRec += (currentItemIdx + 1);
+            totalRecs = calculatedRec;
+
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+            document.getElementById('step-main').classList.add('active');
+
+            document.getElementById('section-title').innerText = topic.name;
+            renderList(topic.items, item.id);
+
+            const counter = document.getElementById('recommendation-counter');
+            counter.innerText = totalRecs.toString().padStart(2, '0');
+            counter.style.opacity = (totalRecs >= 1 && totalRecs <= 14) ? "0.8" : "0";
+            counter.style.transform = `scale(${1 + (totalRecs * 0.015)})`;
+            counter.style.color = '#ffffff';
+            counter.style.textShadow = '0 0 22px rgba(0,0,0,0.95), 0 4px 14px rgba(0,0,0,0.6)';
+
+            const wrapper = document.getElementById('img-flip-wrapper');
+            const container = document.getElementById('dynamic-photo-container');
+            const img = document.getElementById('dynamic-img');
+            
+            // Random Shutter Sound (Efectos rápidos)
+            const soundId = `shutter-${Math.floor(Math.random() * 5) + 1}`;
+            const sfx = document.getElementById(soundId);
+            sfx.currentTime = 0;
+            sfx.play();
+
+            img.src = item.img;
+            const dim = flipDimensions[Math.floor(Math.random() * flipDimensions.length)];
+            wrapper.style.transform = `rotate3d(${dim[0]}, ${dim[1]}, ${dim[2]}, 220deg)`;
+            
+            const randH = Math.floor(Math.random() * 11 + 33);
+            const randW = Math.floor(Math.random() * 11 + 30);
+            container.style.height = `${randH}vh`;
+            container.style.width = `${randW}vw`;
+
+            setTimeout(() => { wrapper.style.transform = `rotate3d(0,0,0,0deg)`; }, 100);
+
+            const main = document.getElementById('main-container');
+            (totalRecs % 2 === 0) ? main.classList.add('layout-rotate') : main.classList.remove('layout-rotate');
+
+            tonesCount++;
+            if (tonesCount % 2 === 0) colorIdx = (colorIdx + 1) % palettes.length;
+            updateColors();
+
+            speak(item.narr);
+        }
+
+        function updateColors() {
+            const palette = palettes[colorIdx];
+            document.body.style.backgroundColor = palette.bg;
+            document.body.style.color = palette.text;
+            document.getElementById('section-title').style.color = palette.high;
+            document.getElementById('video-progress-fill').style.backgroundColor = palette.high;
+        }
+
+        function renderList(items, activeId) {
+            const list = document.getElementById('items-list');
+            list.innerHTML = '';
+            items.forEach(i => {
+                const active = i.id === activeId ? 'improvement-active' : '';
+                list.innerHTML += `<div class="improvement-card ${active}"><p class="font-bold text-2xl">${i.text}</p></div>`;
+            });
+        }
+
+        function speak(text) {
+            narrationToken++;
+            const currentToken = narrationToken;
+            clearNextStepTimeout();
+            speechSynthesis.cancel();
+            const music = document.getElementById('bg-music');
+            
+            const msg = new SpeechSynthesisUtterance(text);
+            msg.lang = 'es-ES';
+            msg.rate = 1.0;
+            
+            // Selección estricta de voz femenina de España
+            const voices = speechSynthesis.getVoices();
+            const voice = voices.find(v => v.lang === 'es-ES' && (v.name.includes('Helena') || v.name.includes('Laura') || v.name.includes('Google Español')));
+            if (voice) msg.voice = voice;
+
+            msg.onstart = () => {
+                if (currentToken !== narrationToken) return;
+                if (bgmStarted) music.volume = 0.04;
+            }; // Ducking drástico
+            msg.onend = () => {
+                if (currentToken !== narrationToken) return;
+                if (bgmStarted) music.volume = 0.25;
+                if (!isPaused) {
+                    nextStepTimeout = setTimeout(() => {
+                        nextStepTimeout = null;
+                        if (!isPaused && currentToken === narrationToken) nextStep();
+                    }, 1600);
+                }
+            };
+            msg.onerror = () => {
+                if (currentToken !== narrationToken) return;
+                if (bgmStarted) music.volume = 0.25;
+                if (!isPaused) {
+                    nextStepTimeout = setTimeout(() => {
+                        nextStepTimeout = null;
+                        if (!isPaused && currentToken === narrationToken) nextStep();
+                    }, 900);
+                }
+            };
+            speechSynthesis.speak(msg);
+            updateProgress();
+        }
+
+        function formatTime(seconds) {
+            const mins = Math.floor(seconds / 60);
+            const secs = Math.floor(seconds % 60);
+            return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+        }
+
+        function updateProgress() {
+            const perc = Math.min(100, (elapsedSeconds / totalDuration) * 100);
+            document.getElementById('video-progress-fill').style.width = `${perc}%`;
+
+            const timer = document.getElementById('media-timer');
+            if (timer) timer.innerText = `${formatTime(elapsedSeconds)}`;
+        }
+
+        function createMarkers() {
+            const container = document.querySelector('.video-progress-container');
+            itemTimes.forEach((time, idx) => {
+                const marker = document.createElement('div');
+                marker.className = 'progress-marker';
+                marker.style.left = `${(time / totalDuration) * 100}%`;
+                marker.onclick = () => jumpToItem(idx);
+                container.appendChild(marker);
+            });
+        }
+
+        function jumpToItem(idx) {
+            if (idx < 4) { currentTopicIdx = 0; currentItemIdx = idx; }
+            else if (idx < 8) { currentTopicIdx = 1; currentItemIdx = idx - 4; }
+            else if (idx < 12) { currentTopicIdx = 2; currentItemIdx = idx - 8; }
+            else { currentTopicIdx = 3; currentItemIdx = idx - 12; }
+            elapsedSeconds = itemTimes[idx];
+            isPaused = false;
+            narrationToken++;
+            clearNextStepTimeout();
+            speechSynthesis.cancel();
+            updateUI();
+            updateProgress();
+            setStatus('Saltando a recomendación ' + (idx + 1));
+            startChronometer();
+        }
+
+        function showEnd() {
+            stopChronometer();
+            narrationToken++;
+            clearNextStepTimeout();
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+            document.getElementById('step-end').classList.add('active');
+            document.getElementById('recommendation-counter').style.opacity = "0";
+            setStatus('Finalizado');
+            setPlayPauseLabel();
+            speak("La identificación de estas oportunidades en nuestro entorno residencial permite ser coherente con la cultura del autocuidado. Un profesional íntegro aplica el desarrollo sustentable donde habita. ¿Y tú... ya estás tomando las decisiones que cuidan de tu salud?");
+        }
+
+        function stopVideoTour() {
+            isPaused = true;
+            const music = document.getElementById('bg-music');
+            narrationToken++;
+            clearNextStepTimeout();
+            speechSynthesis.cancel();
+            music.pause();
+            music.currentTime = 0;
+            stopChronometer();
+            document.getElementById('pause-overlay').style.display = 'none';
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+            document.getElementById('step-intro').classList.add('active');
+            document.getElementById('recommendation-counter').style.opacity = "0";
+            currentTopicIdx = 0;
+            currentItemIdx = -1;
+            totalRecs = 0;
+            elapsedSeconds = 0;
+            updateProgress();
+            setStatus('Detenido');
+            setPlayPauseLabel();
+            document.getElementById('start-btn').style.display = 'inline-block';
+        }
+
+        function togglePause() {
+            if (currentItemIdx === -1) return;
+            isPaused = !isPaused;
+            const music = document.getElementById('bg-music');
+            const overlay = document.getElementById('pause-overlay');
+            if (isPaused) { 
+                clearNextStepTimeout();
+                speechSynthesis.pause(); 
+                music.pause();
+                overlay.style.display = 'flex'; 
+                stopChronometer();
+                setStatus('Pausado');
+            }
+            else { 
+                speechSynthesis.resume(); 
+                music.play();
+                overlay.style.display = 'none'; 
+                startChronometer();
+                setStatus('Reproduciendo');
+            }
+            setPlayPauseLabel();
+        }
+
+        window.addEventListener('keydown', (e) => {
+            if (e.code === 'Space') { e.preventDefault(); (totalRecs === 0) ? startVideoTour() : togglePause(); }
+            if (e.key === 'Escape') { speechSynthesis.cancel(); if (document.fullscreenElement) document.exitFullscreen(); }
+        });
+
+        document.addEventListener('DOMContentLoaded', () => {
+            topics.forEach(t => t.items.forEach(i => { const img = new Image(); img.src = i.img; }));
+            speechSynthesis.getVoices();
+            createMarkers();
+        });
+    </script>
+</body>
+</html>
